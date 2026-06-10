@@ -231,9 +231,9 @@
     <h1>Pomodoro</h1>
 
     <div class="tabs">
-      <button class="tab active" data-mode="work">作業</button>
-      <button class="tab" data-mode="short">短い休憩</button>
-      <button class="tab" data-mode="long">長い休憩</button>
+      <button type="button" class="tab active" data-mode="work">作業</button>
+      <button type="button" class="tab" data-mode="short">短い休憩</button>
+      <button type="button" class="tab" data-mode="long">長い休憩</button>
     </div>
 
     <div class="ring-wrapper">
@@ -250,9 +250,9 @@
     </div>
 
     <div class="controls">
-      <button class="btn btn-secondary" id="btn-reset" title="リセット">↺</button>
-      <button class="btn btn-primary" id="btn-play">▶</button>
-      <button class="btn btn-secondary" id="btn-skip" title="スキップ">⏭</button>
+      <button type="button" class="btn btn-secondary" id="btn-reset" title="リセット" aria-label="タイマーをリセット">↺</button>
+      <button type="button" class="btn btn-primary" id="btn-play" aria-label="タイマーを開始">▶</button>
+      <button type="button" class="btn btn-secondary" id="btn-skip" title="スキップ" aria-label="セッションをスキップ">⏭</button>
     </div>
 
     <div class="sessions" id="session-dots"></div>
