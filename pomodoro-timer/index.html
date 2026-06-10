@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ポモドーロタイマー</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+    }
+
+    .container {
+      text-align: center;
+      padding: 40px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 40px;
+    }
+
+    /* モード切替タブ */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 48px;
+    }
+
+    .tab {
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: none;
+      background: #2a2a4a;
+      color: #888;
+      cursor: pointer;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* SVGリング */
+    .ring-wrapper {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 48px;
+    }
+
+    .ring-wrapper svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #2a2a4a;
+      stroke-width: 10;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.4s;
+    }
+
+    .time-display {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .time {
+      font-size: 3.8rem;
+      font-weight: 200;
+      letter-spacing: 0.05em;
+      line-height: 1;
+    }
+
+    .session-label {
+      font-size: 0.8rem;
+      color: #888;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    /* コントロール */
+    .controls {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 48px;
+    }
+
+    .btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.93); }
+
+    .btn-primary {
+      width: 72px;
+      height: 72px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.6rem;
+    }
+
+    .btn-secondary {
+      background: #2a2a4a;
+      color: #aaa;
+      font-size: 1.2rem;
+    }
+
+    .btn-secondary:hover { color: #fff; }
+
+    /* セッションドット */
+    .sessions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2a2a4a;
+      transition: background 0.3s;
+    }
+
+    .dot.done { background: var(--accent); }
+
+    /* 設定パネル */
+    .settings {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+
+    .setting-item {
+      text-align: center;
+    }
+
+    .setting-item label {
+      display: block;
+      font-size: 0.72rem;
+      color: #666;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .setting-item input {
+      width: 60px;
+      padding: 6px;
+      background: #2a2a4a;
+      border: 1px solid #3a3a5a;
+      border-radius: 8px;
+      color: #eee;
+      text-align: center;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .setting-item input:focus {
+      border-color: var(--accent);
+    }
+
+    /* 通知バナー */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 28px;
+      border-radius: 24px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: transform 0.4s, opacity 0.4s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* テーマ変数 */
+    body[data-mode="work"]       { --accent: #e94560; }
+    body[data-mode="short"]      { --accent: #4ecdc4; }
+    body[data-mode="long"]       { --accent: #6c63ff; }
+  </style>
+</head>
+<body data-mode="work">
+
+  <div class="container">
+    <h1>Pomodoro</h1>
+
+    <div class="tabs">
+      <button class="tab active" data-mode="work">作業</button>
+      <button class="tab" data-mode="short">短い休憩</button>
+      <button class="tab" data-mode="long">長い休憩</button>
+    </div>
+
+    <div class="ring-wrapper">
+      <svg width="260" height="260" viewBox="0 0 260 260">
+        <circle class="ring-bg" cx="130" cy="130" r="115"/>
+        <circle class="ring-fg" id="ring" cx="130" cy="130" r="115"
+          stroke-dasharray="722.6"
+          stroke-dashoffset="0"/>
+      </svg>
+      <div class="time-display">
+        <div class="time" id="time-display">25:00</div>
+        <div class="session-label" id="mode-label">作業セッション</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-secondary" id="btn-reset" title="リセット">↺</button>
+      <button class="btn btn-primary" id="btn-play">▶</button>
+      <button class="btn btn-secondary" id="btn-skip" title="スキップ">⏭</button>
+    </div>
+
+    <div class="sessions" id="session-dots"></div>
+
+    <div class="settings">
+      <div class="setting-item">
+        <label>作業 (分)</label>
+        <input type="number" id="set-work" value="25" min="1" max="60">
+      </div>
+      <div class="setting-item">
+        <label>短い休憩</label>
+        <input type="number" id="set-short" value="5" min="1" max="30">
+      </div>
+      <div class="setting-item">
+        <label>長い休憩</label>
+        <input type="number" id="set-long" value="15" min="1" max="60">
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 115; // ≈ 722.6
+
+    const modes = {
+      work:  { label: '作業セッション',  key: 'set-work' },
+      short: { label: '短い休憩',        key: 'set-short' },
+      long:  { label: '長い休憩',        key: 'set-long'  },
+    };
+
+    let currentMode = 'work';
+    let totalSecs = 0;
+    let remaining = 0;
+    let running = false;
+    let intervalId = null;
+    let completedWork = 0;
+    const SESSIONS_BEFORE_LONG = 4;
+
+    const ring        = document.getElementById('ring');
+    const timeDisplay = document.getElementById('time-display');
+    const modeLabel   = document.getElementById('mode-label');
+    const btnPlay     = document.getElementById('btn-play');
+    const btnReset    = document.getElementById('btn-reset');
+    const btnSkip     = document.getElementById('btn-skip');
+    const toast       = document.getElementById('toast');
+    const dotsEl      = document.getElementById('session-dots');
+
+    function getDuration(mode) {
+      const val = parseInt(document.getElementById(modes[mode].key).value) || 1;
+      return val * 60;
+    }
+
+    function format(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function setMode(mode, autoStart = false) {
+      currentMode = mode;
+      document.body.dataset.mode = mode;
+      modeLabel.textContent = modes[mode].label;
+
+      document.querySelectorAll('.tab').forEach(t =>
+        t.classList.toggle('active', t.dataset.mode === mode));
+
+      stop();
+      totalSecs = getDuration(mode);
+      remaining = totalSecs;
+      updateDisplay();
+      if (autoStart) start();
+    }
+
+    function updateDisplay() {
+      timeDisplay.textContent = format(remaining);
+      const progress = remaining / totalSecs;
+      ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+      document.title = `${format(remaining)} — Pomodoro`;
+    }
+
+    function updateDots() {
+      dotsEl.innerHTML = '';
+      for (let i = 0; i < SESSIONS_BEFORE_LONG; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i < completedWork ? ' done' : '');
+        dotsEl.appendChild(d);
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.15, 0.3].forEach(offset => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.3, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.12);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.15);
+        });
+      } catch(e) {}
+    }
+
+    function onSessionComplete() {
+      beep();
+      stop();
+
+      if (currentMode === 'work') {
+        completedWork++;
+        updateDots();
+        if (completedWork >= SESSIONS_BEFORE_LONG) {
+          completedWork = 0;
+          updateDots();
+          showToast('お疲れ様！長い休憩をどうぞ ☕');
+          setMode('long', true);
+        } else {
+          showToast('よくできました！短い休憩をどうぞ 🎉');
+          setMode('short', true);
+        }
+      } else {
+        showToast('さあ、次の作業セッションを始めましょう！');
+        setMode('work', true);
+      }
+    }
+
+    function start() {
+      if (remaining === 0) return;
+      running = true;
+      btnPlay.textContent = '⏸';
+      intervalId = setInterval(() => {
+        remaining--;
+        updateDisplay();
+        if (remaining <= 0) onSessionComplete();
+      }, 1000);
+    }
+
+    function stop() {
+      running = false;
+      btnPlay.textContent = '▶';
+      clearInterval(intervalId);
+    }
+
+    function toggle() {
+      running ? stop() : start();
+    }
+
+    function reset() {
+      stop();
+      totalSecs = getDuration(currentMode);
+      remaining = totalSecs;
+      updateDisplay();
+    }
+
+    function skip() {
+      stop();
+      onSessionComplete();
+    }
+
+    // イベント
+    btnPlay.addEventListener('click', toggle);
+    btnReset.addEventListener('click', reset);
+    btnSkip.addEventListener('click', skip);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    });
+
+    ['set-work', 'set-short', 'set-long'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        if (document.getElementById(id) === document.getElementById(modes[currentMode].key)) {
+          reset();
+        }
+      });
+    });
+
+    // 初期化
+    ring.style.strokeDasharray = CIRCUMFERENCE;
+    setMode('work');
+    updateDots();
+  </script>
+</body>
+</html>
