@@ -223,6 +223,66 @@
     body[data-mode="work"]       { --accent: #e94560; }
     body[data-mode="short"]      { --accent: #4ecdc4; }
     body[data-mode="long"]       { --accent: #6c63ff; }
+
+    /* 猫 */
+    .cat-wrap {
+      position: relative;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    .cat-emoji {
+      font-size: 2rem;
+      animation: cat-breathe 4s ease-in-out infinite;
+      display: inline-block;
+    }
+
+    @keyframes cat-breathe {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%       { transform: translateY(-2px) scale(1.05); }
+    }
+
+    .cat-zzz {
+      position: absolute;
+      top: -6px;
+      right: -18px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .cat-zzz span {
+      display: block;
+      color: var(--accent);
+      font-weight: bold;
+      animation: zzz-rise 3s ease-in-out infinite;
+      opacity: 0;
+    }
+
+    .z1 { font-size: 0.65rem; animation-delay: 0s !important; }
+    .z2 { font-size: 0.55rem; animation-delay: 1s !important; }
+    .z3 { font-size: 0.45rem; animation-delay: 2s !important; }
+
+    @keyframes zzz-rise {
+      0%   { transform: translateY(0);    opacity: 0; }
+      20%  { opacity: 0.8; }
+      100% { transform: translateY(-14px); opacity: 0; }
+    }
+
+    #cat-svg.cat-active .cat-emoji {
+      animation: cat-bounce 2.5s ease-in-out;
+    }
+
+    @keyframes cat-bounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      20%  { transform: translateY(-5px) rotate(-5deg); }
+      40%  { transform: translateY(0) rotate(3deg); }
+      60%  { transform: translateY(-3px) rotate(-2deg); }
+      80%  { transform: translateY(0) rotate(1deg); }
+    }
+
+    #cat-svg.cat-active .cat-zzz {
+      opacity: 0;
+    }
   </style>
 </head>
 <body data-mode="work">
@@ -246,6 +306,12 @@
       <div class="time-display">
         <div class="time" id="time-display">25:00</div>
         <div class="session-label" id="mode-label">作業セッション</div>
+        <div class="cat-wrap" id="cat-svg">
+          <div class="cat-emoji">😸</div>
+          <div class="cat-zzz" id="cat-zzz">
+            <span class="z1">z</span><span class="z2">z</span><span class="z3">z</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -442,6 +508,13 @@
     ring.style.strokeDasharray = CIRCUMFERENCE;
     setMode('work');
     updateDots();
+
+    // 5分ごとに猫がちょっと動く
+    const catSvg = document.getElementById('cat-svg');
+    setInterval(() => {
+      catSvg.classList.add('cat-active');
+      setTimeout(() => catSvg.classList.remove('cat-active'), 3000);
+    }, 5 * 60 * 1000);
   </script>
 </body>
 </html>
